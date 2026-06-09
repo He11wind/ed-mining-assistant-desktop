@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'">
+    <title>ED Mining Assistant</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">FUDUS OÜ // MINING OPERATIONS</p>
+          <h1>ED Mining Assistant</h1>
+        </div>
+        <div class="topbar-actions">
+          <div id="eddnStatus" class="connection"><span></span> EDDN connessione</div>
+          <div id="connection" class="connection"><span></span> Inizializzazione</div>
+          <button id="toggleOverlay" type="button">Overlay</button>
+          <button id="refresh" type="button" data-i18n="refresh">Aggiorna dati</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="settings-bar panel">
+          <div class="panel-heading">
+            <div>
+              <span class="panel-label" data-i18n="settingsLabel">Configurazione</span>
+              <h3 data-i18n="settingsTitle">Impostazioni app</h3>
+            </div>
+            <button id="toggleSettings" type="button" data-i18n="settingsOpen">Apri impostazioni</button>
+          </div>
+          <div id="settingsPanel" class="settings-panel hidden">
+            <label><span data-i18n="language">Lingua</span>
+              <select id="settingLanguage">
+                <option value="it">Italiano</option>
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+              </select>
+            </label>
+            <label><span data-i18n="refreshInterval">Intervallo aggiornamento</span>
+              <select id="settingRefresh">
+                <option value="10">10 s</option>
+                <option value="30">30 s</option>
+                <option value="60">60 s</option>
+                <option value="300">5 min</option>
+              </select>
+            </label>
+            <label><span data-i18n="cacheAge">Età massima mercati</span>
+              <select id="settingCacheAge">
+                <option value="24">24 h</option>
+                <option value="48">48 h</option>
+                <option value="72">72 h</option>
+                <option value="168">7 giorni</option>
+              </select>
+            </label>
+            <label class="check-setting"><input id="settingHideNewbie" type="checkbox"><span data-i18n="hideNewbie">Nascondi sistemi newbie/permit-risk</span></label>
+            <label class="check-setting"><input id="settingLaunchAtLogin" type="checkbox"><span data-i18n="launchAtLogin">Avvia con Windows</span></label>
+            <label class="journal-setting"><span data-i18n="journalFolder">Cartella Journal</span>
+              <div><input id="settingJournal" type="text" readonly><button id="chooseJournal" type="button" data-i18n="choose">Scegli</button></div>
+            </label>
+            <div class="settings-actions">
+              <button id="saveSettings" type="button" data-i18n="saveSettings">Salva impostazioni</button>
+              <span id="settingsStatus"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="hero-grid">
+          <article class="panel identity-panel">
+            <div class="panel-label" data-i18n="commander">Commander</div>
+            <div class="identity">
+              <div class="avatar-ring"><span id="commanderInitial">?</span></div>
+              <div>
+                <h2 id="commander">In attesa dei Journal</h2>
+                <p id="location">Sistema non disponibile</p>
+              </div>
+            </div>
+            <div class="status-strip">
+              <span id="flightStatus">OFFLINE</span>
+              <span id="lastEvent">Nessun evento</span>
+            </div>
+          </article>
+
+          <article class="panel ship-panel">
+            <div class="panel-heading">
+              <span class="panel-label" data-i18n="activeShip">Nave attiva</span>
+              <span id="pad" class="tag">PAD --</span>
+            </div>
+            <h2 id="shipName">Nave non rilevata</h2>
+            <p id="shipType">--</p>
+            <div class="cargo-meter">
+              <div class="meter-copy"><span data-i18n="cargoHold">Stiva</span><strong id="cargoUsage">0 / -- t</strong></div>
+              <div class="meter-track"><div id="cargoBar" class="meter-fill"></div></div>
+            </div>
+          </article>
+
+          <article class="panel value-panel">
+            <div class="panel-label" data-i18n="localCargoValue">Valore locale cargo</div>
+            <strong id="cargoValue" class="hero-value">0 CR</strong>
+            <p id="marketLocation">Nessun mercato locale</p>
+            <div id="marketAge" class="data-age">DATI NON DISPONIBILI</div>
+          </article>
+        </section>
+
+        <section class="dashboard-grid">
+          <article class="panel markets-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="panel-label" data-i18n="sellAdvisor">Advisor vendita</span>
+                <h3 data-i18n="bestMarkets">Migliori mercati</h3>
+              </div>
+              <label class="range-control">
+                <span data-i18n="range">Raggio</span>
+                <select id="sellRange">
+                  <option value="30">30 LY</option>
+                  <option value="50">50 LY</option>
+                  <option value="100">100 LY</option>
+                  <option value="200">200 LY</option>
+                </select>
+              </label>
+            </div>
+            <div id="marketCandidates" class="market-candidates empty-state">Caricamento cache mercati.</div>
+          </article>
+
+          <article class="panel mining-plan-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="panel-label" data-i18n="miningPlan">Piano mining</span>
+                <h3 data-i18n="whatToMine">Cosa conviene estrarre</h3>
+              </div>
+              <div class="panel-actions">
+                <span id="planReadiness" class="tag">NAVE --</span>
+                <label class="range-control">
+                  <span data-i18n="range">Raggio</span>
+                  <select id="miningRange">
+                    <option value="30">30 LY</option>
+                    <option value="50">50 LY</option>
+                    <option value="100">100 LY</option>
+                    <option value="200">200 LY</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div id="miningPlan" class="plan-list empty-state">Calcolo opportunità mining.</div>
+          </article>
+
+          <article class="panel hotspots-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="panel-label" data-i18n="exploration">Notebook esplorazione</span>
+                <h3 data-i18n="knownHotspots">Hotspot conosciuti</h3>
+              </div>
+              <span id="hotspotsCount" class="tag">0 HOTSPOT</span>
+            </div>
+            <div id="hotspotsList" class="hotspots-list empty-state">Nessun hotspot memorizzato.</div>
+          </article>
+
+          <article class="panel spansh-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="panel-label">Spansh pristine search</span>
+                <h3 data-i18n="recommendedZones">Zone minerarie consigliate</h3>
+              </div>
+              <div class="panel-actions">
+                <span id="spanshAge" class="tag">CACHE --</span>
+                <label class="range-control">
+                  <span data-i18n="range">Raggio</span>
+                  <select id="spanshRange">
+                    <option value="30">30 LY</option>
+                    <option value="50">50 LY</option>
+                    <option value="100">100 LY</option>
+                    <option value="200">200 LY</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div id="spanshList" class="spansh-list empty-state">Nessuna ricerca Spansh disponibile.</div>
+          </article>
+
+          <article class="panel cargo-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="panel-label" data-i18n="cargoManifest">Manifest cargo</span>
+                <h3 data-i18n="mineralsMaterials">Minerali e materiali</h3>
+              </div>
+              <span id="cargoCount" class="tag">0 TIPI</span>
+            </div>
+            <div id="cargoList" class="cargo-list empty-state">Nessun cargo rilevato.</div>
+          </article>
+
+          <article class="panel prospector-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="panel-label" data-i18n="prospectorLive">Prospector live</span>
+                <h3 data-i18n="lastAsteroid">Ultimo asteroide</h3>
+              </div>
+              <span id="prospectorAction" class="action-tag neutral">IN ATTESA</span>
+            </div>
+            <div id="prospectorContent" class="prospector-content empty-state">
+              Nessuna scansione prospector nella sessione corrente.
+            </div>
+          </article>
+
+          <article class="panel tools-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="panel-label" data-i18n="cargoHold">Stiva</span>
+                <h3 data-i18n="limpetCheck">Controllo limpet</h3>
+              </div>
+              <span id="limpetCount" class="tag">0 LIMPET</span>
+            </div>
+            <div id="limpetStatus" class="limpet-status empty">Nessun limpet in stiva.</div>
+          </article>
+
+          <article class="panel activity-panel">
+            <div class="panel-label" data-i18n="telemetry">Telemetria</div>
+            <h3 data-i18n="sourceStatus">Stato sorgenti</h3>
+            <dl>
+              <div><dt>Journal</dt><dd id="journalFile">--</dd></div>
+              <div><dt data-i18n="lastEventLabel">Ultimo evento</dt><dd id="eventTime">--</dd></div>
+              <div><dt data-i18n="lastRefresh">Ultimo refresh</dt><dd id="refreshTime">--</dd></div>
+            </dl>
+            <div id="errorBox" class="error-box hidden"></div>
+          </article>
+
+          <article class="panel cache-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="panel-label" data-i18n="cacheLabel">Manutenzione</span>
+                <h3 data-i18n="cacheTitle">Cache mercati</h3>
+              </div>
+              <button id="pruneCache" type="button" data-i18n="cleanCache">Pulisci cache vecchia</button>
+            </div>
+            <div class="cache-stats">
+              <div><span data-i18n="markets">Mercati</span><strong id="cacheMarkets">0</strong></div>
+              <div><span data-i18n="coordinates">Coordinate</span><strong id="cacheCoordinates">0</strong></div>
+              <div><span data-i18n="size">Dimensione</span><strong id="cacheSize">0 MB</strong></div>
+              <div><span data-i18n="retention">Conservazione</span><strong id="cacheRetention">72 h</strong></div>
+            </div>
+            <div id="cacheStatus" class="maintenance-status"></div>
+          </article>
+
+          <article class="panel history-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="panel-label" data-i18n="consoleHistory">Storico console</span>
+                <h3 data-i18n="recordedSales">Vendite registrate</h3>
+              </div>
+              <div class="panel-actions">
+                <span id="salesCount" class="tag">0 VENDITE</span>
+                <button id="exportHistory" type="button" data-i18n="export">Export CSV/JSON</button>
+              </div>
+            </div>
+            <div class="history-filters">
+              <input id="historySearch" type="search" placeholder="Filtra materiale...">
+              <select id="historyResultFilter">
+                <option value="all" data-i18n="allSales">Tutte le vendite</option>
+                <option value="positive" data-i18n="positiveSales">Solo extra positivo</option>
+                <option value="negative" data-i18n="negativeSales">Solo sotto riferimento</option>
+              </select>
+              <span id="exportStatus"></span>
+            </div>
+            <div class="history-totals">
+              <div><span data-i18n="totalRevenue">Ricavi totali</span><strong id="historyRevenue">0 CR</strong></div>
+              <div><span data-i18n="extraReference">Extra vs riferimento</span><strong id="historyExtra">0 CR</strong></div>
+            </div>
+            <div id="salesHistory" class="history-list empty-state">Nessuna vendita registrata.</div>
+          </article>
+
+          <article class="panel runs-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="panel-label" data-i18n="miningSessions">Sessioni mining</span>
+                <h3 data-i18n="recordedRuns">Mining run registrate</h3>
+              </div>
+              <span id="runsCount" class="tag">0 RUN</span>
+            </div>
+            <div id="liveRun" class="live-run empty-state">Nessun run mining attivo.</div>
+            <div id="runsHistory" class="runs-list empty-state">Nessun run registrato.</div>
+          </article>
+        </section>
+      </main>
+
+      <footer>
+        <span>ED MINING ASSISTANT 1.0.1</span>
+        <span>Console engine remains the functional reference</span>
+      </footer>
+    </div>
+    <section id="overlayPanel" class="overlay-panel" aria-live="polite">
+      <header class="overlay-header">
+        <div>
+          <span class="panel-label">ED Mining Assistant</span>
+          <strong id="overlayLocation">Sistema non disponibile</strong>
+        </div>
+        <div class="overlay-header-actions">
+          <button id="toggleOverlaySettings" type="button" data-i18n="settingsOpen">Apri impostazioni</button>
+          <button id="closeOverlay" type="button" title="Chiudi overlay" aria-label="Chiudi overlay">×</button>
+        </div>
+      </header>
+      <div id="overlaySettings" class="overlay-settings hidden">
+        <label><span data-i18n="language">Lingua</span>
+          <select id="overlayLanguage">
+            <option value="it">Italiano</option>
+            <option value="en">English</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+          </select>
+        </label>
+        <label class="overlay-check-setting">
+          <input id="overlayHideNewbie" type="checkbox">
+          <span data-i18n="hideNewbie">Nascondi sistemi newbie/permit-risk</span>
+        </label>
+        <label class="overlay-opacity-setting">
+          <span data-i18n="transparency">Trasparenza</span>
+          <div>
+            <input id="overlayOpacity" type="range" min="45" max="100" step="1" value="94">
+            <strong id="overlayOpacityValue">94%</strong>
+          </div>
+        </label>
+        <button id="saveOverlaySettings" type="button" data-i18n="saveSettings">Salva impostazioni</button>
+        <span id="overlaySettingsStatus"></span>
+      </div>
+      <div class="overlay-ranges">
+        <label>Mercati
+          <select id="overlaySellRange">
+            <option value="30">30 LY</option><option value="50">50 LY</option>
+            <option value="100">100 LY</option><option value="200">200 LY</option>
+          </select>
+        </label>
+        <label>Piano mining
+          <select id="overlayMiningRange">
+            <option value="30">30 LY</option><option value="50">50 LY</option>
+            <option value="100">100 LY</option><option value="200">200 LY</option>
+          </select>
+        </label>
+        <label>Zone Spansh
+          <select id="overlaySpanshRange">
+            <option value="30">30 LY</option><option value="50">50 LY</option>
+            <option value="100">100 LY</option><option value="200">200 LY</option>
+          </select>
+        </label>
+      </div>
+      <div id="overlayScroll" class="overlay-scroll">
+        <div class="overlay-block">
+          <span class="panel-label" data-i18n="miningRun">Mining run</span>
+          <strong id="overlayRunName">Nessun run attivo</strong>
+          <button id="overlayStartRun" class="hidden" type="button" data-i18n="startMiningRun">Avvia Mining run</button>
+          <button id="overlayCloseRun" class="hidden" type="button" data-i18n="closeMiningRun">Chiudi Mining run</button>
+          <div class="overlay-stats">
+            <span>DURATA<strong id="overlayDuration">0m</strong></span>
+            <span>MINING<strong id="overlayActiveMining">0m</strong></span>
+            <span>RAFFINATO<strong id="overlayRefined">0 t</strong></span>
+            <span>TON/ORA<strong id="overlayTonsHour">n/d</strong></span>
+          </div>
+        </div>
+        <div class="overlay-block">
+          <span class="panel-label">Prospector</span>
+          <strong id="overlayProspector">In attesa</strong>
+          <small id="overlayProspectorDetail">Nessun asteroide analizzato.</small>
+        </div>
+        <div class="overlay-block overlay-best-market">
+          <span id="overlayMarketLabel" class="panel-label">Miglior vendita entro 30 LY</span>
+          <strong id="overlayMarket">Nessun mercato disponibile</strong>
+          <small id="overlayMarketDetail">--</small>
+        </div>
+        <div id="overlayExtraCards" class="overlay-extra-cards"></div>
+      </div>
+      <small class="overlay-shortcut">Ctrl+Shift+O per aprire o chiudere</small>
+    </section>
+    <script src="./renderer.js"></script>
+  </body>
+</html>

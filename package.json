@@ -1,0 +1,65 @@
+{
+  "name": "ed-mining-assistant-desktop",
+  "version": "1.0.1",
+  "description": "Desktop and overlay mining companion for Elite Dangerous.",
+  "author": "Fudus OÜ",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "homepage": "https://fudus.net",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/He11wind/ed-mining-assistant-desktop.git"
+  },
+  "main": "dist/main/main.js",
+  "type": "module",
+  "scripts": {
+    "prepare-core": "node scripts/prepare-core.mjs",
+    "build": "npm run prepare-core && tsc",
+    "dev": "npm run package && node scripts/launch-app.mjs",
+    "start": "node scripts/launch-app.mjs",
+    "test:integration": "npm run build && node scripts/smoke-data-service.mjs",
+    "package": "npm run build && electron-builder --win dir",
+    "dist": "npm run build && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "electron": "^37.0.0",
+    "electron-builder": "^26.0.12",
+    "typescript": "^5.8.3"
+  },
+  "dependencies": {
+    "zeromq": "^6.5.0"
+  },
+  "build": {
+    "appId": "ou.fudus.edminingassistant",
+    "productName": "ED Mining Assistant",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "src/renderer/**/*",
+      "vendor/core/**/*",
+      "README.md",
+      "README.en.md",
+      "README.it.md",
+      "LEGAL.en.md",
+      "LEGAL.it.md",
+      "LICENSE.md",
+      "NOTICE.md",
+      "THIRD_PARTY_NOTICES.md",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "ED-Mining-Assistant-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ED Mining Assistant",
+      "uninstallDisplayName": "ED Mining Assistant"
+    }
+  }
+}
